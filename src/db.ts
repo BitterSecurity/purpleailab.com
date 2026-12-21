@@ -31,15 +31,19 @@ function getDb(): Database {
       created_at TEXT DEFAULT (datetime('now'))
     );
 
-    CREATE TABLE IF NOT EXISTS page_views (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      path TEXT NOT NULL,
-      referrer TEXT,
-      ip TEXT,
-      ua TEXT,
-      created_at TEXT DEFAULT (datetime('now'))
+    CREATE TABLE IF NOT EXISTS daily_views (
+      day TEXT PRIMARY KEY,
+      views INTEGER NOT NULL
     );
   `);
+
+  // Keep pre-consent history separate, without copying or deleting personal data.
+  if (db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='page_views'").get()) {
+    db.exec(`CREATE TEMP VIEW view_totals AS
+      SELECT count(*) AS views FROM page_views UNION ALL SELECT views FROM daily_views`);
+  } else {
+    db.exec("CREATE TEMP VIEW view_totals AS SELECT views FROM daily_views");
+  }
 
   _db = db;
   return db;
@@ -76,17 +80,11 @@ export function addContact(
     .run(name, email, company, message, ip);
 }
 
-export function trackView(
-  path: string,
-  referrer: string | null,
-  ip: string | null,
-  ua: string | null,
-): void {
-  getDb()
-    .query(
-      "INSERT INTO page_views (path, referrer, ip, ua) VALUES (?, ?, ?, ?)",
-    )
-    .run(path, referrer, ip, ua);
+export function trackView(): void {
+  getDb().query(`
+    INSERT INTO daily_views (day, views) VALUES (date('now'), 1)
+    ON CONFLICT(day) DO UPDATE SET views = views + 1
+  `).run();
 }
 
 export function getWaitlist(
@@ -116,7 +114,7 @@ export function getStats(): {
   const db = getDb();
   const wc = db.query("SELECT count(*) as c FROM waitlist").get() as { c: number };
   const cc = db.query("SELECT count(*) as c FROM contacts").get() as { c: number };
-  const vc = db.query("SELECT count(*) as c FROM page_views").get() as { c: number };
+  const vc = db.query("SELECT coalesce(sum(views), 0) as c FROM view_totals").get() as { c: number };
   const recent = db
     .query("SELECT email, created_at FROM waitlist ORDER BY id DESC LIMIT 10")
     .all() as { email: string; created_at: string }[];

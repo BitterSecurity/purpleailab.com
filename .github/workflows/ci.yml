@@ -16,6 +16,7 @@ jobs:
           bun-version: latest
       - run: bun install --frozen-lockfile
       - run: bun x tsc --noEmit
+      - run: bun test tests/analytics.test.ts tests/retention.test.ts
 
   docker:
     runs-on: ubuntu-latest
@@ -27,6 +28,22 @@ jobs:
         with:
           context: .
           push: false
+          load: true
           tags: purpleailab-website:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Verify unprivileged startup, data directory and health probe
+        run: |
+          docker run --rm "purpleailab-website:${GITHUB_SHA}" bun -e \
+            'if (!process.getuid()) process.exit(1); await Bun.write("data/write-test", "ok")'
+          id=$(docker run -d --health-interval=2s --health-start-period=1s "purpleailab-website:${GITHUB_SHA}")
+          trap 'docker rm -f "$id" >/dev/null' EXIT
+          for attempt in {1..15}; do
+            case $(docker inspect --format '{{.State.Health.Status}}' "$id") in
+              healthy) exit 0 ;;
+              unhealthy) break ;;
+            esac
+            sleep 1
+          done
+          docker logs "$id"
+          exit 1

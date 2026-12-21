@@ -57,10 +57,10 @@
           </div>
           <p class="hero-meta">Apache 2.0 · Docker · macOS · Linux · WSL2 · <a href="https://github.com/BitterSecurity/Decepticon" target="_blank" rel="noopener">read the source ↗</a></p>
           <form class="hero-waitlist" id="hero-waitlist-form">
-            <input type="email" name="email" placeholder="your@email.com" required>
+            <input type="email" name="email" placeholder="your@email.com" required aria-label="Email address" autocomplete="email">
             <button type="submit" class="btn btn-accent">Join Waitlist</button>
           </form>
-          <p class="form-status" id="hero-waitlist-status"></p>
+          <p class="form-status" id="hero-waitlist-status" role="status"></p>
         </div>
         <div class="split-right hero-mark-area">
           <img src="assets/logo-512.png" alt="BitterSecurity" class="hero-mark" width="280" height="280">
@@ -525,7 +525,7 @@
         <input type="email" name="email" placeholder="Enter your email" required aria-label="Email address">
         <button type="submit" class="btn btn-accent">Join Waitlist</button>
       </form>
-      <p class="form-status" id="waitlist-status"></p>
+      <p class="form-status" id="waitlist-status" role="status"></p>
       <div class="cta-links">
         <a href="https://discord.gg/TZUYsZgrRG" target="_blank" rel="noopener">Discord</a>
         <a href="https://github.com/BitterSecurity/Decepticon" target="_blank" rel="noopener">GitHub</a>
@@ -537,6 +537,16 @@
   <!-- ═══ FOOTER ═══ -->
   <footer>
     <div class="container">
+      <section class="privacy" aria-labelledby="privacy-heading">
+        <div>
+          <h2 id="privacy-heading">Site privacy</h2>
+          <p id="analytics-description">Optional analytics add one visit to a daily total. We don’t store your IP address, browser, or referring page in that count. This choice applies to this browser and is separate from waitlist signup.</p>
+        </div>
+        <div>
+          <label><input type="checkbox" id="analytics-consent" autocomplete="off" aria-describedby="analytics-description analytics-state" disabled> Allow page counts</label>
+          <p id="analytics-state" role="status">Off by default</p>
+        </div>
+      </section>
       <div class="footer-row">
         <span>© 2026 BitterSecurity</span>
         <span>Apache 2.0</span>
