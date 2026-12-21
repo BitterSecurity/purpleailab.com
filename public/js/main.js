@@ -129,10 +129,52 @@
   handleWaitlistForm('waitlist-form', 'waitlist-status');
   handleWaitlistForm('hero-waitlist-form', 'hero-waitlist-status');
 
-  /* ═══ PAGE VIEW TRACKING ═══ */
-  fetch('/api/track', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ path: location.pathname, referrer: document.referrer || '' })
-  }).catch(function() {});
+  // No analytics request until an affirmative choice. Never send a URL.
+  var consent = document.getElementById('analytics-consent');
+  var state = document.getElementById('analytics-state');
+  var key = 'bittersecurity.pageCounts';
+  var counted = false;
+
+  function syncPrivacy(countVisit) {
+    consent.checked = false;
+    consent.disabled = true;
+    if (navigator.globalPrivacyControl || navigator.doNotTrack === '1' || window.doNotTrack === '1') {
+      state.textContent = 'Off by browser preference';
+      return;
+    }
+    try {
+      consent.checked = localStorage.getItem(key) === 'yes';
+    } catch {
+      state.textContent = 'Off · browser storage unavailable';
+      return;
+    }
+    consent.disabled = false;
+    state.textContent = consent.checked ? 'On for this browser' : 'Off for this browser';
+    if (!countVisit || !consent.checked || counted) return;
+    counted = true;
+    fetch('/api/track', {
+      method: 'POST',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ consent: true })
+    }).catch(function() {});
+  }
+
+  consent.addEventListener('change', function () {
+    try {
+      if (consent.checked) localStorage.setItem(key, 'yes');
+      else localStorage.removeItem(key);
+    } catch {
+      state.textContent = 'Could not save. Clear site data to reset your choice.';
+      consent.checked = !consent.checked;
+      return;
+    }
+    syncPrivacy(true);
+  });
+  window.addEventListener('storage', function (event) {
+    // A preference change elsewhere is not a new visit in this tab.
+    if (event.key === key || event.key === null) syncPrivacy(false);
+  });
+  window.addEventListener('pageshow', function (event) { syncPrivacy(!event.persisted); });
 })();

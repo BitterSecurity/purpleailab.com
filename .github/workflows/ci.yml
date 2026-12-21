@@ -16,6 +16,7 @@ jobs:
           bun-version: latest
       - run: bun install --frozen-lockfile
       - run: bun x tsc --noEmit
+      - run: bun test tests/analytics.test.ts tests/retention.test.ts
 
   docker:
     runs-on: ubuntu-latest
